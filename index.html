@@ -1003,3 +1003,57 @@ function mudarMes(direcao) {
     </script>
 </body>
 </html>
+// SELECIONAR LOGO DA GALERIA
+function selecionarLogo(arquivo) {
+    if (!arquivo) return;
+
+    if (!arquivo.type.startsWith("image/")) {
+        alert("Selecione um arquivo de imagem.");
+        return;
+    }
+
+    const leitor = new FileReader();
+
+    leitor.onload = function(event) {
+        const imagem = new Image();
+
+        imagem.onload = function() {
+            const canvas = document.createElement("canvas");
+
+            const limite = 1200;
+            let largura = imagem.width;
+            let altura = imagem.height;
+
+            if (largura > altura && largura > limite) {
+                altura = altura * (limite / largura);
+                largura = limite;
+            } else if (altura > limite) {
+                largura = largura * (limite / altura);
+                altura = limite;
+            }
+
+            canvas.width = largura;
+            canvas.height = altura;
+
+            const contexto = canvas.getContext("2d");
+            contexto.drawImage(imagem, 0, 0, largura, altura);
+
+            const logoBase64 = canvas.toDataURL("image/jpeg", 0.82);
+
+            appSettings.logo = logoBase64;
+
+            localStorage.setItem(
+                "agendaSettings",
+                JSON.stringify(appSettings)
+            );
+
+            applySettingsToUI();
+
+            alert("Logo atualizada com sucesso!");
+        };
+
+        imagem.src = event.target.result;
+    };
+
+    leitor.readAsDataURL(arquivo);
+} 
