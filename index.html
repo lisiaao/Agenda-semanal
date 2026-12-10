@@ -884,6 +884,21 @@
         }
 
         // --- Controle de Navegação ---
+        
+// --- NAVEGAÇÃO ENTRE OS MESES ---
+function mudarMes(direcao) {
+    const ano = dataAtualCalendario.getFullYear();
+    const mes = dataAtualCalendario.getMonth();
+
+    // Cria uma nova data sempre no primeiro dia do mês
+    // Isso evita erros na mudança entre meses com quantidades
+    // diferentes de dias.
+    dataAtualCalendario = new Date(ano, mes + direcao, 1);
+
+    // Atualiza o calendário na tela
+    renderIntegratedAgenda();
+}
+
         function changeMainView(viewId) {
             document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active')); document.getElementById(viewId + '-view').classList.add('active');
             document.querySelectorAll('.controls button').forEach(b => b.classList.remove('btn-nav-active'));
