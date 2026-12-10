@@ -293,6 +293,22 @@
                 <button id="btn-view-bday" onclick="changeMainView('birthdays')">🎂 Aniversariantes</button>
                 <button id="btn-export" onclick="abrirModalExportar()">📸 Imagem da Semana</button>
                 <button onclick="openModal('settings-modal')">⚙️ Ajustes</button>
+                <div class="form-group">
+    <label for="logo-gallery">
+        Escolher logo da galeria
+    </label>
+
+    <input
+        type="file"
+        id="logo-gallery"
+        accept="image/*"
+        onchange="selecionarLogo(this.files[0])"
+    >
+
+    <small>
+        Escolha uma imagem salva no seu celular ou tablet.
+    </small>
+</div>
             </div>
         </header>
 
