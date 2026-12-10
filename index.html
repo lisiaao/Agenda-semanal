@@ -300,6 +300,22 @@
             .controls { justify-content: center; }
             .cal-cell { min-height: 80px; padding: 4px; }
         }
+
+        .v2-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px;align-items:center}
+        .v2-toolbar input,.v2-toolbar select{padding:10px;border:1px solid #ccd2d8;border-radius:8px;min-width:180px;flex:1}
+        .dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0 22px}
+        .dashboard-card{background:#fff;border-radius:10px;padding:16px;border-left:4px solid var(--secondary-color);box-shadow:0 2px 7px #00000010}
+        .dashboard-card strong{display:block;font-size:1.7rem;color:var(--primary-color)}
+        .dashboard-card span{font-size:.9rem;color:#667}
+        .event-meta{font-size:.82rem;color:#68727d;margin-top:4px}
+        .birthday-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+        .birthday-actions a{background:#16834a;color:white;padding:7px 10px;border-radius:6px;text-decoration:none;font-size:.82rem}
+        body.dark-mode{--bg-color:#151a22;--text-color:#edf1f5}
+        body.dark-mode .event-card,body.dark-mode .bday-card,body.dark-mode .poster-card,body.dark-mode .dashboard-card{background:#222b36;color:#edf1f5}
+        body.dark-mode .event-details p,body.dark-mode .bday-info span{color:#c2cbd5}
+        body.dark-mode input,body.dark-mode select,body.dark-mode textarea{background:#202a35;color:#fff;border-color:#536170}
+        @media print{header,.controls,.v2-toolbar,.modal-overlay,.btn-save,.btn-add-bday,.btn-add-poster{display:none!important}body{background:#fff!important;color:#000!important}#app{display:block!important;opacity:1!important;padding:0!important}.view-container{display:none!important}#agenda-view{display:block!important}.agenda-integrated-layout{display:block!important}.cal-cell{break-inside:avoid}}
+
         /* FUNDO DA TELA INICIAL */
 #welcome-screen {
     position: relative;
@@ -372,6 +388,23 @@
 
         <main>
             <div id="agenda-view" class="view-container active">
+                <section aria-label="Resumo da agenda">
+                    <h2 style="color:var(--primary-color);margin-bottom:8px;">Resumo da programação</h2>
+                    <div class="dashboard-grid">
+                        <div class="dashboard-card"><strong id="dash-events">0</strong><span>Eventos cadastrados</span></div>
+                        <div class="dashboard-card"><strong id="dash-upcoming">0</strong><span>Próximos eventos ativos</span></div>
+                        <div class="dashboard-card"><strong id="dash-birthdays">0</strong><span>Aniversariantes</span></div>
+                        <div class="dashboard-card"><strong id="dash-today">0</strong><span>Compromissos de hoje</span></div>
+                    </div>
+                </section>
+                <div class="v2-toolbar">
+                    <input id="event-search" type="search" placeholder="🔎 Pesquisar eventos..." oninput="renderIntegratedAgenda()">
+                    <select id="event-category-filter" onchange="renderIntegratedAgenda()">
+                        <option value="">Todas as categorias</option><option>Culto</option><option>Reunião</option><option>Jovens</option><option>Senhoras</option><option>Crianças</option><option>Ensaio</option><option>Outro</option>
+                    </select>
+                    <button type="button" onclick="imprimirAgenda()">🖨️ Imprimir calendário</button>
+                    <button type="button" onclick="alternarTema()">🌙 Tema escuro</button>
+                </div>
                 <div style="margin-bottom: 20px;">
                     <button class="controls btn-save" onclick="abrirModalCriarEvento()">+ Adicionar Novo Evento</button>
                 </div>
@@ -430,6 +463,16 @@
                 <div class="form-group"><label>Cor de Fundo</label><input type="color" id="set-bg"></div>
                 <div class="form-group"><label>Cor do Texto</label><input type="color" id="set-text"></div>
             </div>
+            <hr style="margin:16px 0">
+            <h3>Dados e segurança</h3>
+            <p style="font-size:.9rem;margin:6px 0 10px">Faça backups regularmente para proteger seus cadastros. O arquivo inclui configurações, eventos, aniversariantes e cartazes.</p>
+            <div class="v2-toolbar">
+                <button type="button" onclick="exportarBackup()">⬇️ Exportar backup</button>
+                <button type="button" onclick="document.getElementById('backup-file').click()">⬆️ Restaurar backup</button>
+                <button type="button" onclick="ativarNotificacoes()">🔔 Ativar lembretes</button>
+                <input id="backup-file" type="file" accept="application/json,.json" style="display:none" onchange="importarBackup(this)">
+            </div>
+            <p id="storage-info" style="font-size:.82rem;color:#667"></p>
             <div class="modal-actions">
                 <button class="btn-cancel" onclick="closeModal('settings-modal')">Cancelar</button>
                 <button class="btn-save" onclick="saveSettings()">Salvar</button>
@@ -445,6 +488,8 @@
             <div class="form-group"><label>Título do Evento</label><input type="text" id="ev-title"></div>
             <div class="form-group"><label>Data</label><input type="date" id="ev-date"></div>
             <div class="form-group"><label>Horário</label><input type="time" id="ev-time"></div>
+            <div class="form-group"><label>Categoria</label><select id="ev-category"><option value="Culto">Culto</option><option value="Reunião">Reunião</option><option value="Jovens">Jovens</option><option value="Senhoras">Senhoras</option><option value="Crianças">Crianças</option><option value="Ensaio">Ensaio</option><option value="Outro">Outro</option></select></div>
+            <div class="form-group"><label>Repetição</label><select id="ev-recurrence"><option value="none">Não repetir</option><option value="weekly">Toda semana</option><option value="monthly">Todo mês</option><option value="yearly">Todo ano</option></select><small>O evento será exibido nas datas correspondentes. Para encerrar uma recorrência, edite ou exclua o cadastro.</small></div>
             <div class="form-group"><label>Cor no Calendário</label><input type="color" id="ev-color" value="#2c3e50"></div>
             <div class="form-group"><label>Descrição</label><textarea id="ev-desc" rows="2"></textarea></div>
             <div class="form-group">
@@ -548,6 +593,8 @@
             <h2>Cadastrar Aniversariante</h2>
             <div class="form-group"><label>Nome</label><input type="text" id="bday-name"></div>
             <div class="form-group"><label>Dia</label><input type="number" id="bday-day" min="1" max="31"></div>
+            <div class="form-group"><label>Ano de nascimento (opcional)</label><input type="number" id="bday-year" min="1900" max="2100" placeholder="Ex.: 1990"></div>
+            <div class="form-group"><label>WhatsApp com DDD (opcional)</label><input type="tel" id="bday-phone" placeholder="Ex.: 22999999999"></div>
             <div class="form-group">
                 <label>Mês</label>
                 <select id="bday-month">
@@ -602,7 +649,10 @@
 
         // Garante que o visualizador nunca cubra a tela inicial ao carregar.
         document.getElementById('image-viewer-modal').style.display = 'none';
+        if(localStorage.getItem('agendaTema')==='escuro') document.body.classList.add('dark-mode');
         applySettingsToUI();
+        setInterval(verificarLembretes, 60000);
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)verificarLembretes();});
 
         function startApp() {
             const elem = document.documentElement;
@@ -614,7 +664,7 @@
             setTimeout(() => {
                 document.getElementById('welcome-screen').style.display = 'none';
                 document.getElementById('app').classList.add('visible');
-                renderIntegratedAgenda(); renderBirthdays(); renderPosters();
+                renderIntegratedAgenda(); renderBirthdays(); renderPosters(); atualizarPainelResumo();
             }, 600);
         }
 
@@ -710,6 +760,78 @@
             }
         }
 
+
+        // --- Recursos da versão 2.0 ---
+        function salvarColecoes() {
+            localStorage.setItem('agendaEvents', JSON.stringify(appEvents));
+            localStorage.setItem('agendaBirthdays', JSON.stringify(appBirthdays));
+            localStorage.setItem('agendaPosters', JSON.stringify(appPosters));
+            atualizarPainelResumo();
+        }
+        function eventoOcorreNaData(ev, data) {
+            if (!ev.dateStr) return false;
+            const [y,m,d] = ev.dateStr.split('-').map(Number);
+            const base = new Date(y,m-1,d);
+            if (data < base) return false;
+            const tipo = ev.recurrence || 'none';
+            if (tipo === 'none') return data.getFullYear()===y && data.getMonth()===m-1 && data.getDate()===d;
+            if (tipo === 'weekly') return data.getDay()===base.getDay();
+            if (tipo === 'monthly') return data.getDate()===d;
+            if (tipo === 'yearly') return data.getMonth()===m-1 && data.getDate()===d;
+            return false;
+        }
+        function atualizarPainelResumo() {
+            const hoje = new Date(); hoje.setHours(0,0,0,0);
+            const hojeISO = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,'0')}-${String(hoje.getDate()).padStart(2,'0')}`;
+            const proximos = appEvents.filter(e => e.status === 'active' && e.dateStr >= hojeISO).length;
+            const hojeEventos = appEvents.filter(e => e.dateStr === hojeISO && e.status === 'active').length;
+            const ids = {'dash-events':appEvents.length,'dash-upcoming':proximos,'dash-birthdays':appBirthdays.length,'dash-today':hojeEventos};
+            Object.entries(ids).forEach(([id,val])=>{const el=document.getElementById(id);if(el)el.textContent=val;});
+        }
+        function exportarBackup() {
+            const pacote = {app:'Agenda & Aniversários',version:2,exportedAt:new Date().toISOString(),settings:appSettings,events:appEvents,birthdays:appBirthdays,posters:appPosters};
+            const blob = new Blob([JSON.stringify(pacote,null,2)],{type:'application/json'});
+            const url = URL.createObjectURL(blob); const a=document.createElement('a');
+            a.href=url;a.download=`backup-agenda-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);
+        }
+        function importarBackup(input) {
+            const file=input.files && input.files[0]; if(!file)return;
+            const reader=new FileReader();
+            reader.onload=()=>{
+                try {
+                    const data=JSON.parse(reader.result);
+                    if(!data || !Array.isArray(data.events) || !Array.isArray(data.birthdays) || !Array.isArray(data.posters)) throw new Error('Formato inválido');
+                    if(!confirm('A restauração substituirá os dados atuais. Faça um backup antes. Deseja continuar?')) {input.value='';return;}
+                    appSettings=data.settings || appSettings; appEvents=data.events; appBirthdays=data.birthdays; appPosters=data.posters;
+                    localStorage.setItem('agendaSettings',JSON.stringify(appSettings));salvarColecoes();
+                    applySettingsToUI();renderIntegratedAgenda();renderBirthdays();renderPosters();
+                    alert('Backup restaurado com sucesso.');
+                } catch(e){alert('Não foi possível restaurar: arquivo inválido ou corrompido.');}
+                input.value='';
+            };
+            reader.readAsText(file);
+        }
+        async function ativarNotificacoes() {
+            if(!('Notification' in window)) return alert('Este navegador não oferece notificações.');
+            const perm=await Notification.requestPermission();
+            if(perm==='granted'){localStorage.setItem('agendaLembretes','sim');verificarLembretes();alert('Lembretes ativados. O navegador precisa estar aberto para verificar os próximos eventos.');}
+            else alert('Permissão de notificações não concedida.');
+        }
+        function verificarLembretes() {
+            if(!('Notification' in window) || Notification.permission!=='granted' || localStorage.getItem('agendaLembretes')!=='sim')return;
+            const agora=new Date(); const amanha=new Date(agora);amanha.setDate(agora.getDate()+1);
+            const data=`${amanha.getFullYear()}-${String(amanha.getMonth()+1).padStart(2,'0')}-${String(amanha.getDate()).padStart(2,'0')}`;
+            appEvents.filter(e=>e.status==='active' && e.dateStr===data).forEach(e=>{
+                const chave=`lembrete-${e.id}-${data}`;
+                if(!sessionStorage.getItem(chave)){new Notification('Evento amanhã: '+e.title,{body:`${e.time} • ${e.category||'Programação da igreja'}`});sessionStorage.setItem(chave,'1');}
+            });
+        }
+        function imprimirAgenda(){window.print();}
+        function alternarTema(){
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('agendaTema',document.body.classList.contains('dark-mode')?'escuro':'claro');
+        }
+
         function formatarData(dataISO) {
             if(!dataISO) return "";
             const [ano, mes, dia] = dataISO.split('-');
@@ -747,7 +869,7 @@
             document.getElementById('event-modal-title').innerText = "Adicionar Novo Evento";
             document.getElementById('ev-id').value = ''; document.getElementById('ev-title').value = '';
             document.getElementById('ev-date').value = ''; document.getElementById('ev-time').value = '';
-            document.getElementById('ev-color').value = appSettings.primaryColor || '#2c3e50';
+            document.getElementById('ev-color').value = appSettings.primaryColor || '#2c3e50'; document.getElementById('ev-category').value = 'Culto'; document.getElementById('ev-recurrence').value = 'none';
             document.getElementById('ev-desc').value = ''; document.getElementById('ev-image').value = '';
             document.getElementById('ev-file').value = ''; openModal('event-modal');
         }
@@ -757,7 +879,7 @@
             document.getElementById('event-modal-title').innerText = "Editar Evento";
             document.getElementById('ev-id').value = ev.id; document.getElementById('ev-title').value = ev.title;
             document.getElementById('ev-date').value = ev.dateStr; document.getElementById('ev-time').value = ev.time;
-            document.getElementById('ev-color').value = ev.color || '#2c3e50';
+            document.getElementById('ev-color').value = ev.color || '#2c3e50'; document.getElementById('ev-category').value = ev.category || 'Culto'; document.getElementById('ev-recurrence').value = ev.recurrence || 'none'; document.getElementById('ev-category').value = ev.category || 'Culto'; document.getElementById('ev-recurrence').value = ev.recurrence || 'none';
             document.getElementById('ev-desc').value = ev.desc || ''; document.getElementById('ev-image').value = ev.image || '';
             document.getElementById('ev-file').value = ''; openModal('event-modal');
         }
@@ -775,7 +897,7 @@
         async function saveEvent() {
             const id = document.getElementById('ev-id').value; const title = document.getElementById('ev-title').value;
             const rawDate = document.getElementById('ev-date').value; const time = document.getElementById('ev-time').value;
-            const color = document.getElementById('ev-color').value; const desc = document.getElementById('ev-desc').value;
+            const color = document.getElementById('ev-color').value; const desc = document.getElementById('ev-desc').value; const category = document.getElementById('ev-category').value; const recurrence = document.getElementById('ev-recurrence').value;
             let finalImage = document.getElementById('ev-image').value; const fileInput = document.getElementById('ev-file');
 
             if(!title || !rawDate || !time) { alert("Preencha título, data e horário."); return; }
@@ -785,18 +907,18 @@
                 if (fileInput.files.length > 0) finalImage = await processarImagem(fileInput.files[0]);
                 if(id) {
                     const index = appEvents.findIndex(e => e.id == id);
-                    if(index !== -1) appEvents[index] = { ...appEvents[index], title, dateStr: rawDate, formattedDate: formatarData(rawDate), time, color, desc, image: finalImage };
+                    if(index !== -1) appEvents[index] = { ...appEvents[index], title, dateStr: rawDate, formattedDate: formatarData(rawDate), time, color, desc, category, recurrence, image: finalImage };
                 } else {
-                    appEvents.push({ id: Date.now(), title, dateStr: rawDate, formattedDate: formatarData(rawDate), time, color, desc, image: finalImage, status: 'active' });
+                    appEvents.push({ id: Date.now(), title, dateStr: rawDate, formattedDate: formatarData(rawDate), time, color, desc, category, recurrence, image: finalImage, status: 'active' });
                 }
                 appEvents.sort((a, b) => { if (a.dateStr === b.dateStr) return a.time.localeCompare(b.time); return a.dateStr.localeCompare(b.dateStr); });
                 localStorage.setItem('agendaEvents', JSON.stringify(appEvents));
-                closeModal('event-modal'); closeModal('event-popup-modal'); renderIntegratedAgenda();
+                closeModal('event-modal'); closeModal('event-popup-modal'); renderIntegratedAgenda(); atualizarPainelResumo();
             } catch(e) { alert("Erro ao salvar imagem."); } finally { btnSave.innerText = "Salvar Evento"; btnSave.disabled = false; }
         }
 
-        function deleteEvent(id) { if(confirm("Excluir evento?")) { appEvents = appEvents.filter(ev => ev.id !== id); localStorage.setItem('agendaEvents', JSON.stringify(appEvents)); closeModal('event-popup-modal'); renderIntegratedAgenda(); } }
-        function changeEventStatus(id, newStatus) { const index = appEvents.findIndex(ev => ev.id === id); if(index !== -1) { appEvents[index].status = newStatus; localStorage.setItem('agendaEvents', JSON.stringify(appEvents)); renderIntegratedAgenda(); } }
+        function deleteEvent(id) { if(confirm("Excluir evento?")) { appEvents = appEvents.filter(ev => ev.id !== id); localStorage.setItem('agendaEvents', JSON.stringify(appEvents)); closeModal('event-popup-modal'); renderIntegratedAgenda(); atualizarPainelResumo(); } }
+        function changeEventStatus(id, newStatus) { const index = appEvents.findIndex(ev => ev.id === id); if(index !== -1) { appEvents[index].status = newStatus; localStorage.setItem('agendaEvents', JSON.stringify(appEvents)); renderIntegratedAgenda(); atualizarPainelResumo(); } }
 
         function renderIntegratedAgenda() {
             const grid = document.getElementById('cal-days-grid'); const title = document.getElementById('cal-month-year-title');
@@ -824,10 +946,16 @@
             }
 
             appEvents.forEach(ev => {
-                const cellContainer = document.getElementById(`day-cell-${ev.dateStr}`);
-                if (cellContainer) {
-                    const item = document.createElement('div'); item.className = `cell-event-item ${ev.status}`;
-                    item.innerText = `${ev.time} ${ev.title}`; if(ev.status === 'active' && ev.color) item.style.backgroundColor = ev.color;
+                for (let dia = 1; dia <= ultimoDiaMes; dia++) {
+                    const dataVisivel = new Date(ano, mes, dia);
+                    const dataISO = `${ano}-${String(mes+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+                    if (!eventoOcorreNaData(ev, dataVisivel)) continue;
+                    const cellContainer = document.getElementById(`day-cell-${dataISO}`);
+                    if (!cellContainer) continue;
+                    const item = document.createElement('div'); item.className = `cell-event-item ${ev.status || 'active'}`;
+                    item.innerText = `${ev.time || ''} ${ev.title}${ev.recurrence && ev.recurrence !== 'none' ? ' ↻' : ''}`;
+                    if(ev.status === 'active' && ev.color) item.style.backgroundColor = ev.color;
+                    item.title = `${ev.title} • ${ev.category || 'Evento'}`;
                     item.onclick = (e) => { e.stopPropagation(); abrirPopupEvento(ev.id); }; cellContainer.appendChild(item);
                 }
             });
@@ -854,7 +982,14 @@
             // Lista 
             const listContainer = document.getElementById('events-list-container'); listContainer.innerHTML = '';
             if(appEvents.length === 0) { listContainer.innerHTML = '<p>Nenhum evento cadastrado.</p>'; return; }
-            const eventsByDate = {}; appEvents.forEach(ev => { if(!eventsByDate[ev.formattedDate]) eventsByDate[ev.formattedDate] = []; eventsByDate[ev.formattedDate].push(ev); });
+            const termo = (document.getElementById('event-search')?.value || '').toLocaleLowerCase('pt-BR');
+            const categoriaFiltro = document.getElementById('event-category-filter')?.value || '';
+            const eventosFiltrados = appEvents.filter(ev =>
+                (`${ev.title} ${ev.desc || ''} ${ev.category || ''}`).toLocaleLowerCase('pt-BR').includes(termo) &&
+                (!categoriaFiltro || (ev.category || 'Culto') === categoriaFiltro)
+            );
+            if(eventosFiltrados.length === 0) { listContainer.innerHTML = '<p>Nenhum evento corresponde à pesquisa/filtro.</p>'; atualizarPainelResumo(); return; }
+            const eventsByDate = {}; eventosFiltrados.forEach(ev => { if(!eventsByDate[ev.formattedDate]) eventsByDate[ev.formattedDate] = []; eventsByDate[ev.formattedDate].push(ev); });
 
             Object.keys(eventsByDate).forEach(dateGroup => {
                 listContainer.innerHTML += `<h2 class="date-header">${dateGroup}</h2>`;
@@ -863,7 +998,7 @@
                     const badge = ev.status === 'canceled' ? '<span class="badge-canceled">CANCELADO</span>' : '';
                     const card = document.createElement('div'); card.className = `event-card ${statusClass}`;
                     card.innerHTML = `
-                        <div class="event-header"><div class="event-details"><h3>${ev.title} ${badge}</h3><p><strong>🕒 ${ev.time}</strong> ${ev.desc ? '- '+ev.desc : ''}</p></div></div>
+                        <div class="event-header"><div class="event-details"><h3>${ev.title} ${badge}</h3><p><strong>🕒 ${ev.time}</strong> ${ev.desc ? '- '+ev.desc : ''}</p><div class="event-meta">${ev.category || 'Culto'} ${ev.recurrence && ev.recurrence !== 'none' ? '• ↻ Recorrente' : ''}</div></div></div>
                         ${ev.image ? `<div style="margin-top:10px;"><img src="${ev.image}" class="event-image" onclick="abrirVisualizador('evento', ${ev.id})"></div>` : ''}
                         <div class="event-actions">
                             <select class="status-select" onchange="changeEventStatus(${ev.id}, this.value)"><option value="active" ${ev.status === 'active'?'selected':''}>🟢 Ativo</option><option value="passed" ${ev.status === 'passed'?'selected':''}>⚪ Passou</option><option value="canceled" ${ev.status === 'canceled'?'selected':''}>🔴 Cancelado</option></select>
@@ -993,8 +1128,11 @@
         function saveBirthday() {
             const n = document.getElementById('bday-name').value; const d = parseInt(document.getElementById('bday-day').value); const m = parseInt(document.getElementById('bday-month').value);
             if(!n || !d || !m || d<1 || d>31) return alert("Incorreto");
-            appBirthdays.push({ id: Date.now(), name: n, day: d, month: m }); localStorage.setItem('agendaBirthdays', JSON.stringify(appBirthdays));
-            document.getElementById('bday-name').value = ''; document.getElementById('bday-day').value = ''; closeModal('bday-modal'); renderBirthdays();
+            const year = parseInt(document.getElementById('bday-year').value) || null;
+            const phone = document.getElementById('bday-phone').value.replace(/\D/g,'');
+            if (d > new Date(2000, m, 0).getDate()) return alert("Esse mês não possui esse dia.");
+            appBirthdays.push({ id: Date.now(), name: n, day: d, month: m, year, phone }); localStorage.setItem('agendaBirthdays', JSON.stringify(appBirthdays));
+            document.getElementById('bday-name').value = ''; document.getElementById('bday-day').value = ''; document.getElementById('bday-year').value = ''; document.getElementById('bday-phone').value = ''; closeModal('bday-modal'); renderBirthdays();
         }
         function deleteBirthday(id) { if(confirm("Remover?")) { appBirthdays = appBirthdays.filter(b => b.id !== id); localStorage.setItem('agendaBirthdays', JSON.stringify(appBirthdays)); renderBirthdays(); } }
         function renderBirthdays() {
@@ -1003,7 +1141,11 @@
             const bm = {}; appBirthdays.sort((a,b)=>a.day-b.day).forEach(b => { if(!bm[b.month]) bm[b.month]=[]; bm[b.month].push(b); });
             Object.keys(bm).sort((a,b)=>a-b).forEach(mNum => {
                 c.innerHTML += `<h3 class="bday-month-header">${mesesNomes[mNum-1]}</h3>`; const grid = document.createElement('div'); grid.className = 'bday-grid';
-                bm[mNum].forEach(b => { grid.innerHTML += `<div class="bday-card"><div class="bday-info"><strong>${b.name}</strong><span>Dia ${String(b.day).padStart(2,'0')}</span></div><button class="delete-btn" onclick="deleteBirthday(${b.id})">X</button></div>`; });
+                bm[mNum].forEach(b => {
+                    const idade = b.year ? ` • ${new Date().getFullYear()-b.year} anos` : '';
+                    const linkZap = b.phone ? `<a target="_blank" rel="noopener" href="https://wa.me/55${b.phone}?text=${encodeURIComponent('Feliz aniversário, '+b.name+'! Que Deus abençoe seu novo ciclo!')}">WhatsApp</a>` : '';
+                    grid.innerHTML += `<div class="bday-card"><div class="bday-info"><strong>${b.name}</strong><span>Dia ${String(b.day).padStart(2,'0')}${idade}</span></div><div class="birthday-actions">${linkZap}<button class="delete-btn" onclick="deleteBirthday(${b.id})">Remover</button></div></div>`;
+                });
                 c.appendChild(grid);
             });
         }
@@ -1110,7 +1252,9 @@ function mudarMes(direcao) {
             if(viewId === 'birthdays') document.getElementById('btn-view-bday').classList.add('btn-nav-active');
         }
 
-        function openModal(id) { const modal = document.getElementById(id); if (modal) modal.style.display = 'flex'; }
+        function openModal(id) { const modal = document.getElementById(id); if (modal) modal.style.display = 'flex';
+            if(id==='settings-modal'){const el=document.getElementById('storage-info');if(el){const bytes=new Blob([JSON.stringify({appSettings,appEvents,appBirthdays,appPosters})]).size;el.textContent=`Armazenamento local aproximado: ${(bytes/1024).toFixed(1)} KB. Para compartilhar entre aparelhos, será necessária a futura conexão com banco de dados na nuvem.`;}}
+        }
         
         function closeModal(id) { 
             document.getElementById(id).style.display = 'none'; 
