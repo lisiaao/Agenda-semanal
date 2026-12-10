@@ -226,6 +226,51 @@
             .controls { justify-content: center; }
             .cal-cell { min-height: 80px; padding: 4px; }
         }
+        /* FUNDO DA TELA INICIAL */
+#welcome-screen {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: #101827;
+}
+
+/* Imagem da logo como plano de fundo */
+#welcome-screen::before {
+    content: "";
+    position: absolute;
+    inset: -15px;
+    z-index: -2;
+    background-image: var(--welcome-bg, none);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: blur(7px);
+    transform: scale(1.04);
+}
+
+/* Camada escura para destacar os elementos */
+#welcome-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(8, 15, 30, 0.55);
+}
+
+#welcome-screen > * {
+    position: relative;
+    z-index: 1;
+}
+
+#welcome-screen .btn-start {
+    position: relative;
+    z-index: 2;
+    padding: 14px 35px;
+    font-size: 17px;
+    font-weight: bold;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+}
     </style>
 </head>
 <body>
