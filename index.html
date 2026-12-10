@@ -573,6 +573,19 @@
             document.getElementById('set-bg').value = appSettings.bgColor || '#f5f6fa';
             document.getElementById('set-text').value = appSettings.textColor || '#333333';
         }
+        // Atualiza o fundo da tela inicial com a logo
+const telaInicial = document.getElementById("welcome-screen");
+
+if (telaInicial) {
+    if (appSettings.logo) {
+        telaInicial.style.setProperty(
+            "--welcome-bg",
+            `url("${appSettings.logo}")`
+        );
+    } else {
+        telaInicial.style.setProperty("--welcome-bg", "none");
+    }
+}
 
         function saveSettings() {
             appSettings = {
