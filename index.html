@@ -227,10 +227,26 @@
            NOVO VISUALIZADOR DE IMAGENS (Galeria com Zoom)
            ========================================= */
         #image-viewer-modal { 
+            display: none;
             background: rgba(0,0,0,0.95); 
-            display: flex; flex-direction: column; 
+            flex-direction: column; 
             padding: 0; z-index: 10000; 
             overflow: hidden; 
+        }
+        /* Aniversariantes aparecem no calendário sem interferir nos eventos comuns. */
+        .cell-birthday-item {
+            display: block;
+            width: 100%;
+            margin-top: 3px;
+            padding: 3px 4px;
+            border-radius: 4px;
+            background: #fce4ec;
+            color: #880e4f;
+            font-size: 0.72rem;
+            line-height: 1.2;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+            border-left: 3px solid #e91e63;
         }
         .viewer-top-bar {
             position: absolute; top: 0; left: 0; width: 100%;
@@ -584,6 +600,8 @@
         let currentViewerIndex = 0;
         let isImageZoomed = false;
 
+        // Garante que o visualizador nunca cubra a tela inicial ao carregar.
+        document.getElementById('image-viewer-modal').style.display = 'none';
         applySettingsToUI();
 
         function startApp() {
@@ -814,9 +832,28 @@
                 }
             });
 
+            // Aniversariantes são recorrentes: aparecem no mês/dia cadastrado em qualquer ano.
+            appBirthdays.forEach(b => {
+                const dia = Number(b.day);
+                const mesAniversario = Number(b.month);
+                if (!Number.isInteger(dia) || !Number.isInteger(mesAniversario) ||
+                    mesAniversario < 1 || mesAniversario > 12 ||
+                    dia < 1 || dia > new Date(ano, mesAniversario, 0).getDate()) return;
+
+                const dataAniversario = `${ano}-${String(mesAniversario).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+                const cellContainer = document.getElementById(`day-cell-${dataAniversario}`);
+                if (cellContainer) {
+                    const item = document.createElement('div');
+                    item.className = 'cell-birthday-item';
+                    item.textContent = `🎂 ${b.name}`;
+                    item.title = `Aniversário de ${b.name}`;
+                    cellContainer.appendChild(item);
+                }
+            });
+
             // Lista 
             const listContainer = document.getElementById('events-list-container'); listContainer.innerHTML = '';
-            if(appEvents.length === 0) { listContainer.innerHTML = '<p>Nenhum evento.</p>'; return; }
+            if(appEvents.length === 0) { listContainer.innerHTML = '<p>Nenhum evento cadastrado.</p>'; return; }
             const eventsByDate = {}; appEvents.forEach(ev => { if(!eventsByDate[ev.formattedDate]) eventsByDate[ev.formattedDate] = []; eventsByDate[ev.formattedDate].push(ev); });
 
             Object.keys(eventsByDate).forEach(dateGroup => {
@@ -1073,7 +1110,7 @@ function mudarMes(direcao) {
             if(viewId === 'birthdays') document.getElementById('btn-view-bday').classList.add('btn-nav-active');
         }
 
-        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function openModal(id) { const modal = document.getElementById(id); if (modal) modal.style.display = 'flex'; }
         
         function closeModal(id) { 
             document.getElementById(id).style.display = 'none'; 
